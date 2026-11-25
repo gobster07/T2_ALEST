@@ -2,15 +2,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FlorestaGenealogica {
-    private final List<Pessoa> raizes = new ArrayList<>();
+    private final List<Arvore> raizes = new ArrayList<>();
 
     public void adicionarRelacao(String nomeAscendente, String nomeFilho) {
+        if (nomeAscendente == null || nomeAscendente.isBlank()
+                || nomeFilho == null || nomeFilho.isBlank()) {
+            throw new IllegalArgumentException("Os nomes nao podem ser vazios.");
+        }
         if (nomeAscendente.equals(nomeFilho)) {
             throw new IllegalArgumentException("Uma pessoa nao pode ser ascendente de si mesma.");
         }
 
-        Pessoa ascendente = encontrarOuCriar(nomeAscendente);
-        Pessoa filho = encontrarOuCriar(nomeFilho);
+        Arvore ascendente = encontrarOuCriar(nomeAscendente);
+        Arvore filho = encontrarOuCriar(nomeFilho);
         ascendente.adicionarFilho(filho);
 
         if (ascendente.ehRaiz() && !raizes.contains(ascendente)) {
@@ -19,18 +23,18 @@ public class FlorestaGenealogica {
         raizes.remove(filho);
     }
 
-    public List<Pessoa> getRaizes() {
+    public List<Arvore> getRaizes() {
         return new ArrayList<>(raizes);
     }
 
     public boolean ehAncestral(String ancestral, String descendente) {
-        Pessoa pessoaAncestral = buscar(ancestral);
-        Pessoa pessoaDescendente = buscar(descendente);
+        Arvore pessoaAncestral = buscar(ancestral);
+        Arvore pessoaDescendente = buscar(descendente);
         if (pessoaAncestral == null || pessoaDescendente == null) {
             return false;
         }
 
-        Pessoa atual = pessoaDescendente.getAscendente();
+        Arvore atual = pessoaDescendente.getAscendente();
         while (atual != null) {
             if (atual == pessoaAncestral) {
                 return true;
@@ -41,8 +45,8 @@ public class FlorestaGenealogica {
     }
 
     public boolean saoIrmaos(String pessoa1, String pessoa2) {
-        Pessoa primeira = buscar(pessoa1);
-        Pessoa segunda = buscar(pessoa2);
+        Arvore primeira = buscar(pessoa1);
+        Arvore segunda = buscar(pessoa2);
         if (primeira == null || segunda == null || primeira == segunda) {
             return false;
         }
@@ -51,14 +55,14 @@ public class FlorestaGenealogica {
     }
 
     public boolean saoPrimos(String pessoa1, String pessoa2) {
-        Pessoa primeira = buscar(pessoa1);
-        Pessoa segunda = buscar(pessoa2);
+        Arvore primeira = buscar(pessoa1);
+        Arvore segunda = buscar(pessoa2);
         if (primeira == null || segunda == null || primeira == segunda) {
             return false;
         }
 
-        Pessoa paiPrimeira = primeira.getAscendente();
-        Pessoa paiSegunda = segunda.getAscendente();
+        Arvore paiPrimeira = primeira.getAscendente();
+        Arvore paiSegunda = segunda.getAscendente();
         if (paiPrimeira == null || paiSegunda == null || paiPrimeira == paiSegunda) {
             return false;
         }
@@ -67,15 +71,15 @@ public class FlorestaGenealogica {
     }
 
     public String ancestralComumMaisProximo(String pessoa1, String pessoa2) {
-        Pessoa primeira = buscar(pessoa1);
-        Pessoa segunda = buscar(pessoa2);
+        Arvore primeira = buscar(pessoa1);
+        Arvore segunda = buscar(pessoa2);
         if (primeira == null || segunda == null) {
             return "nenhum";
         }
 
-        Pessoa ancestralPrimeira = primeira;
+        Arvore ancestralPrimeira = primeira;
         while (ancestralPrimeira != null) {
-            Pessoa ancestralSegunda = segunda;
+            Arvore ancestralSegunda = segunda;
             while (ancestralSegunda != null) {
                 if (ancestralPrimeira == ancestralSegunda) {
                     return ancestralPrimeira.getNome();
@@ -87,9 +91,9 @@ public class FlorestaGenealogica {
         return "nenhum";
     }
 
-    public Pessoa buscar(String nome) {
-        for (Pessoa raiz : raizes) {
-            Pessoa encontrada = buscarPreOrdem(raiz, nome);
+    public Arvore buscar(String nome) {
+        for (Arvore raiz : raizes) {
+            Arvore encontrada = buscarPreOrdem(raiz, nome);
             if (encontrada != null) {
                 return encontrada;
             }
@@ -97,12 +101,12 @@ public class FlorestaGenealogica {
         return null;
     }
 
-    private Pessoa buscarPreOrdem(Pessoa pessoa, String nome) {
+    private Arvore buscarPreOrdem(Arvore pessoa, String nome) {
         if (pessoa.getNome().equals(nome)) {
             return pessoa;
         }
-        for (Pessoa filho : pessoa.getFilhos()) {
-            Pessoa encontrada = buscarPreOrdem(filho, nome);
+        for (Arvore filho : pessoa.getFilhos()) {
+            Arvore encontrada = buscarPreOrdem(filho, nome);
             if (encontrada != null) {
                 return encontrada;
             }
@@ -110,10 +114,10 @@ public class FlorestaGenealogica {
         return null;
     }
 
-    private Pessoa encontrarOuCriar(String nome) {
-        Pessoa pessoa = buscar(nome);
+    private Arvore encontrarOuCriar(String nome) {
+        Arvore pessoa = buscar(nome);
         if (pessoa == null) {
-            pessoa = new Pessoa(nome);
+            pessoa = new Arvore(nome);
         }
         return pessoa;
     }

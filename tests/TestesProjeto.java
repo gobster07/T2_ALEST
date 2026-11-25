@@ -1,7 +1,6 @@
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 public class TestesProjeto {
     private static int passou;
@@ -13,7 +12,7 @@ public class TestesProjeto {
             FlorestaGenealogica f = new LeitorFamilias("familias.txt").ler();
             igual(8, f.getRaizes().size());
             int total = 0;
-            for (Pessoa raiz : f.getRaizes()) total += contar(raiz);
+            for (Arvore raiz : f.getRaizes()) total += contar(raiz);
             igual(86, total);
             igual("Lyanna Stark", f.buscar("Jon Snow").getAscendente().getNome());
             igual("Jaime Lannister", f.buscar("Joffrey Baratheon").getAscendente().getNome());
@@ -58,7 +57,7 @@ public class TestesProjeto {
         testar("relacoes fora de ordem unem arvores", () -> {
             FlorestaGenealogica f = new FlorestaGenealogica();
             f.adicionarRelacao("Pai", "Filho");
-            Pessoa pai = f.buscar("Pai");
+            Arvore pai = f.buscar("Pai");
             f.adicionarRelacao("Avo", "Pai");
             igual(1, f.getRaizes().size());
             verdade(pai == f.buscar("Pai"));
@@ -106,28 +105,65 @@ public class TestesProjeto {
                         () -> new LeitorFamilias(pasta.resolve("ausente.txt").toString()).ler());
             } finally { Files.delete(pasta); }
         });
-        testar("Tree: folha e insercao por indice", () -> {
-            Tree raiz = new Tree("Raiz");
-            igual(1, raiz.size()); igual(0, raiz.height()); igual(null, raiz.getParent());
-            Tree a = new Tree("A"); Tree b = new Tree("B");
-            raiz.addChild(a); raiz.addChild(0, b);
-            igual(2, raiz.childrenCount()); igual(3, raiz.size());
-            verdade(raiz.getChild(0) == b); verdade(a.getParent() == raiz);
+        testar("Arvore: folha e insercao por indice", () -> {
+            Arvore raiz = new Arvore("Raiz");
+            igual(1, raiz.tamanho()); igual(0, raiz.altura()); igual(null, raiz.getAscendente());
+            Arvore a = new Arvore("A"); Arvore b = new Arvore("B");
+            raiz.adicionarFilho(a); raiz.inserirFilho(0, b);
+            igual(2, raiz.quantidadeFilhos()); igual(3, raiz.tamanho());
+            verdade(raiz.getFilho(0) == b); verdade(a.getAscendente() == raiz);
         });
-        testar("Tree: remocao e indices invalidos", () -> {
-            Tree raiz = new Tree("Raiz"); Tree filho = new Tree("Filho");
-            raiz.addChild(filho);
-            igual(null, raiz.getChild(-1)); igual(null, raiz.removeChild(1));
-            raiz.addChild(-1, new Tree("Invalido"));
-            igual(1, raiz.childrenCount());
-            verdade(raiz.removeChild(0) == filho);
-            igual(null, filho.getParent()); igual(1, raiz.size());
+        testar("Arvore: remocao e indices invalidos", () -> {
+            Arvore raiz = new Arvore("Raiz"); Arvore filho = new Arvore("Filho");
+            raiz.adicionarFilho(filho);
+            igual(null, raiz.getFilho(-1)); igual(null, raiz.removerFilho(1));
+            raiz.inserirFilho(-1, new Arvore("Invalido"));
+            igual(1, raiz.quantidadeFilhos());
+            verdade(raiz.removerFilho(0) == filho);
+            igual(null, filho.getAscendente()); igual(1, raiz.tamanho());
         });
-        testar("Tree: altura com ramo mais profundo antes do ultimo filho", () -> {
-            Tree raiz = new Tree("Raiz"); Tree profundo = new Tree("Profundo");
-            profundo.addChild(new Tree("Neto"));
-            raiz.addChild(profundo); raiz.addChild(new Tree("Folha"));
-            igual(2, raiz.height());
+        testar("Arvore: altura com ramo mais profundo antes do ultimo filho", () -> {
+            Arvore raiz = new Arvore("Raiz"); Arvore profundo = new Arvore("Profundo");
+            profundo.adicionarFilho(new Arvore("Neto"));
+            raiz.adicionarFilho(profundo); raiz.adicionarFilho(new Arvore("Folha"));
+            igual(2, raiz.altura());
+        });
+        testar("Arvore: ciclos e segundo pai rejeitados nas duas insercoes", () -> {
+            Arvore raiz = new Arvore("Raiz"); Arvore filho = new Arvore("Filho");
+            Arvore outra = new Arvore("Outra");
+            rejeita(IllegalArgumentException.class, () -> raiz.adicionarFilho(raiz));
+            rejeita(IllegalArgumentException.class, () -> raiz.inserirFilho(0, raiz));
+            raiz.adicionarFilho(filho);
+            rejeita(IllegalArgumentException.class, () -> filho.inserirFilho(0, raiz));
+            rejeita(IllegalArgumentException.class, () -> outra.adicionarFilho(filho));
+            rejeita(IllegalArgumentException.class, () -> outra.inserirFilho(0, filho));
+            igual(2, raiz.tamanho()); igual(1, raiz.altura());
+            igual(0, outra.quantidadeFilhos()); verdade(filho.getAscendente() == raiz);
+        });
+        testar("Arvore: subarvore removida pode receber novo pai", () -> {
+            Arvore raiz = new Arvore("Raiz"); Arvore filho = new Arvore("Filho");
+            filho.adicionarFilho(new Arvore("Neto")); raiz.adicionarFilho(filho);
+            verdade(raiz.removerFilho(0) == filho);
+            igual(1, raiz.tamanho()); igual(0, raiz.altura());
+            verdade(filho.ehRaiz()); igual(2, filho.tamanho());
+            Arvore novaRaiz = new Arvore("Nova raiz"); novaRaiz.inserirFilho(0, filho);
+            igual(3, novaRaiz.tamanho()); igual(2, novaRaiz.altura());
+            verdade(filho.getAscendente() == novaRaiz);
+        });
+        testar("Arvore: nomes invalidos e filho nulo rejeitados", () -> {
+            rejeita(IllegalArgumentException.class, () -> new Arvore(null));
+            rejeita(IllegalArgumentException.class, () -> new Arvore(""));
+            rejeita(IllegalArgumentException.class, () -> new Arvore("   "));
+            Arvore pessoa = new Arvore("Arvore");
+            rejeita(IllegalArgumentException.class, () -> pessoa.adicionarFilho(null));
+            igual(1, pessoa.tamanho());
+        });
+        testar("Floresta: nomes invalidos nao alteram os vinculos", () -> {
+            FlorestaGenealogica f = exemplo();
+            rejeita(IllegalArgumentException.class, () -> f.adicionarRelacao(null, "Filho"));
+            rejeita(IllegalArgumentException.class, () -> f.adicionarRelacao("Pai A", "   "));
+            rejeita(IllegalArgumentException.class, () -> ler("1\n\"   \" \"Filho\"\n"));
+            igual(5, f.buscar("Avo").tamanho());
         });
         System.out.println("\nResultado: " + passou + " passaram; " + falhou + " falharam.");
         if (falhou > 0) System.exit(1);
@@ -139,9 +175,9 @@ public class TestesProjeto {
         f.adicionarRelacao("Pai A", "Neto A"); f.adicionarRelacao("Pai B", "Neto B");
         return f;
     }
-    private static int contar(Pessoa p) {
+    private static int contar(Arvore p) {
         int total = 1;
-        for (Pessoa filho : p.getFilhos()) total += contar(filho);
+        for (Arvore filho : p.getFilhos()) total += contar(filho);
         return total;
     }
     private static FlorestaGenealogica ler(String texto) throws Exception {
