@@ -56,7 +56,7 @@ public class Tree implements TreeTDA {
         int maiorAlturaFilhos = 0;
 
         for (TreeTDA child : children) {
-            maiorAlturaFilhos = child.height() + 1;
+            maiorAlturaFilhos = Math.max(maiorAlturaFilhos, child.height() + 1);
         }
 
         return maiorAlturaFilhos;

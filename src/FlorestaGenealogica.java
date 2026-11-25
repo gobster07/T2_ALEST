@@ -16,7 +16,6 @@ public class FlorestaGenealogica {
         if (ascendente.ehRaiz() && !raizes.contains(ascendente)) {
             raizes.add(ascendente);
         }
-        // Ao receber um pai, o filho deixa de ser uma raiz da floresta.
         raizes.remove(filho);
     }
 
@@ -74,7 +73,6 @@ public class FlorestaGenealogica {
             return "nenhum";
         }
 
-        // Inclui a propria pessoa quando ela pertence ao caminho da outra.
         Pessoa ancestralPrimeira = primeira;
         while (ancestralPrimeira != null) {
             Pessoa ancestralSegunda = segunda;
@@ -100,7 +98,6 @@ public class FlorestaGenealogica {
     }
 
     private Pessoa buscarPreOrdem(Pessoa pessoa, String nome) {
-        // Pre-ordem: visita o no atual antes de visitar seus filhos.
         if (pessoa.getNome().equals(nome)) {
             return pessoa;
         }
